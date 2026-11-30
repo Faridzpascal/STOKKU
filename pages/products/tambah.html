@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Barang - StokKu</title>
+    <link rel="stylesheet" href="../../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../../assets/css/tambah.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <h1>STOKKU</h1>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="dashboard.html" class="menu-item">
+                    <span class="menu-icon">⌂</span>
+                    Dashboard
+                </a>
+                <a href="tambah.html" class="menu-item active">
+                    <span class="menu-icon">＋</span>
+                    Tambah Barang
+                </a>
+                <a href="../login.html" class="menu-item">
+                    <span class="menu-icon">⇥</span>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+        <main class="main-content">
+            <!-- TOPBAR -->
+                <header class="topbar">
+                    <div class="user-info">
+                        <span>Halo, Admin</span>
+                    </div>
+                </header>
+            <section class="content">
+                <h2 class="page-title">Tambah Barang</h2>
+                <div class="form-container">
+                    <form action="#" method="POST">
+                        <div class="input-group">
+                            <label for="kode">Kode Barang</label>
+                            <input
+                                type="text"
+                                id="kode"
+                                name="kode_barang"
+                                placeholder="Masukkan kode barang"
+                                required
+                            >
+                        </div>
+                        <div class="input-group">
+                            <label for="nama">Nama Barang</label>
+                            <input
+                                type="text"
+                                id="nama"
+                                name="nama_barang"
+                                placeholder="Masukkan nama barang"
+                                required
+                            >
+                        </div>
+                        <div class="input-group">
+                            <label for="kategori">Kategori / Lokasi Rak</label>
+                            <select
+                                id="kategori"
+                                name="category_id"
+                                required
+                            >
+                                <option value="">Pilih kategori / rak</option>
+                                <option value="1">Elektronik - Rak A1</option>
+                                <option value="2">Peralatan - Rak B1</option>
+                                <option value="3">Makanan - Rak C1</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="stok">Jumlah Stok</label>
+                            <input
+                                type="number"
+                                id="stok"
+                                name="stok"
+                                min="0"
+                                placeholder="Masukkan jumlah stok"
+                                required
+                            >
+                        </div>
+                        <div class="input-group">
+                            <label for="harga">Harga Satuan (Rp)</label>
+                            <input
+                                type="number"
+                                id="harga"
+                                name="harga_satuan"
+                                min="0"
+                                placeholder="Masukkan harga satuan"
+                                required
+                            >
+                        </div>
+                        <div class="form-actions">
+                            <a href="dashboard.html" class="cancel-button">
+                                Batal
+                            </a>
+                            <button type="submit" class="save-button">
+                                Simpan Barang
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
