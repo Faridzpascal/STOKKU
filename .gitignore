@@ -1,0 +1,12 @@
+﻿# Konfigurasi database lokal
+config/koneksi.php
+
+# File pengujian lokal
+test_koneksi.php
+
+# Folder editor
+.vscode/
+
+# File sistem operasi Windows
+Thumbs.db
+desktop.ini
