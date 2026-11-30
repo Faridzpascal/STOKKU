@@ -1,0 +1,223 @@
+.edit-container {
+    width: 100%;
+    padding: 22px 25px;
+
+    background: #ffffff;
+    border: 2px solid #1597ff;
+    border-radius: 5px;
+}
+
+.edit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 35px;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.input-group label {
+    font-size: 15px;
+    font-weight: bold;
+    color: #222222;
+}
+
+.input-group input,
+.input-group select {
+    width: 100%;
+    height: 44px;
+    padding: 0 15px;
+
+    border: 1px solid #bdbdbd;
+    border-radius: 12px;
+
+    background: #ffffff;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    color: #333333;
+
+    outline: none;
+}
+
+.input-group input:focus,
+.input-group select:focus {
+    border-color: #1597ff;
+}
+
+.full-width {
+    grid-column: 1 / -1;
+}
+
+.edit-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 25px;
+    margin-top: 2px;
+}
+
+.cancel-button,
+.delete-button,
+.save-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    height: 58px;
+
+    border: none;
+    border-radius: 12px;
+
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.cancel-button {
+    background: #B5B5B5;
+    color: #111111;
+}
+
+.cancel-button:hover {
+    background: #999999;
+}
+
+.delete-button {
+    background: #F2B8B5;
+    color: #222222;
+}
+
+.delete-button:hover {
+    background: #E99B97;
+}
+
+.save-button {
+    background: #00D414;
+    color: #111111;
+}
+
+.save-button:hover {
+    background: #00B811;
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+
+    display: none;
+    justify-content: center;
+    align-items: center;
+
+    background: rgba(0, 0, 0, 0.40);
+    z-index: 999;
+}
+
+.modal-overlay:target {
+    display: flex;
+}
+
+.modal-backdrop {
+    position: absolute;
+    inset: 0;
+}
+
+.modal-box {
+    position: relative;
+    z-index: 2;
+
+    width: 100%;
+    max-width: 340px;
+
+    padding: 35px 22px 30px;
+
+    background: #ffffff;
+    border-radius: 25px;
+
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+}
+
+.warning-icon {
+    width: 64px;
+    height: 64px;
+
+    margin: 0 auto 12px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: #ffdaa5;
+    border-radius: 50%;
+
+    color: #f52a15;
+    font-size: 42px;
+    font-weight: bold;
+}
+
+.modal-box h3 {
+    margin-bottom: 7px;
+
+    font-size: 16px;
+    color: #222222;
+}
+
+.modal-box p {
+    margin-bottom: 22px;
+
+    font-size: 14px;
+    line-height: 1.4;
+    color: #444444;
+}
+
+.modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.modal-cancel,
+.modal-delete {
+    height: 42px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    border: none;
+    border-radius: 11px;
+
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.modal-cancel {
+    background: #aaaaaa;
+    color: #222222;
+}
+
+.modal-cancel:hover {
+    background: #929292;
+}
+
+.modal-delete {
+    background: #ff4b50;
+    color: #ffffff;
+}
+
+.modal-delete:hover {
+    background: #e9363c;
+}
+
