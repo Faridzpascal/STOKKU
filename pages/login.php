@@ -94,6 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     <title>Login - StokKu</title>
 
+    <link rel="preload" href="../assets/fonts/Etna.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="../assets/css/login.css">
 </head>
 

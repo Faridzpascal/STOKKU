@@ -3,7 +3,7 @@
     src: url("../fonts/Etna.ttf") format("truetype");
     font-weight: normal;
     font-style: normal;
-    font-display: swap;
+    font-display: block;
 }
 
 * {
@@ -286,4 +286,45 @@ td {
 
 tbody tr:hover {
     background: #f9f9f9;
+}
+
+/* PAGINATION */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.pagination-info {
+    font-size: 13px;
+    color: #555555;
+}
+
+.pagination-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.page-btn {
+    display: inline-block;
+    padding: 7px 14px;
+    background: #5a00f5;
+    color: #ffffff;
+    font-size: 13px;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: 0.2s ease;
+}
+
+.page-btn:hover {
+    background: #31008f;
+}
+
+.page-btn.disabled {
+    background: #d9d9d9;
+    color: #888888;
+    cursor: not-allowed;
 }

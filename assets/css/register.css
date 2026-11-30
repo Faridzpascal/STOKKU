@@ -1,9 +1,10 @@
 
 @font-face {
   font-family: "Etna";
-  src: url("../fonts/Etna.woff2") format("woff2");
+  src: url("../fonts/Etna.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
+  font-display: block;
 }
 
 * {

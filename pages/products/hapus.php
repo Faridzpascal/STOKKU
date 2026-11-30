@@ -42,7 +42,7 @@ $user_id = $_SESSION['user_id'];
 
 // Query untuk menghapus barang
 $q = "DELETE FROM products
-      WHERE id = ? AND user_id = ?";
+      WHERE id = ?";
 
 // Menyiapkan query
 $stmt = mysqli_prepare($koneksi, $q);
@@ -54,9 +54,8 @@ if (!$stmt) {
 // Mengisi parameter query
 mysqli_stmt_bind_param(
     $stmt,
-    "ii",
-    $product_id,
-    $user_id
+    "i",
+    $product_id
 );
 
 // Menjalankan query DELETE

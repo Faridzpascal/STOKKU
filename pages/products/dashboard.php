@@ -9,42 +9,87 @@ if(empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-//Mengambil ID pengguna yang sedang login
-$user_id = $_SESSION['user_id'];
-
-$q = "SELECT
-p.id,
-p.kode_barang,
-p.nama_barang,
-p.stok,
-p.harga_satuan,
-c.nama_kategori,
-c.lokasi_rak
-
-FROM products AS p INNER JOIN categories AS C
-ON p.category_id = c.id
-WHERE p.user_id = ?
-ORDER BY p.id DESC";
-
-//Menyiapkan Query
-$stmt = mysqli_prepare($koneksi, $q);
-
-if(!$stmt) {
-    die('Query gagal disiapkan: '. mysqli_error($koneksi));
-
+// Mengambil parameter pencarian dan halaman (pagination)
+$search = trim($_GET['search'] ?? '');
+$limit = 20;
+$page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+if ($page === false || $page < 1) {
+    $page = 1;
 }
 
-//Mengisi tanda tanya dengan ID pengguna 
-mysqli_stmt_bind_param($stmt, "i", $user_id);
+// Kondisi pencarian jika ada kata kunci
+$where_clause = "";
+$search_param = "%" . $search . "%";
 
-// Menjalankan Query 
+if ($search !== '') {
+    $where_clause = "WHERE (p.kode_barang LIKE ? OR p.nama_barang LIKE ?)";
+}
+
+// Menghitung total data barang di database
+$q_count = "SELECT COUNT(*) AS total
+            FROM products AS p
+            INNER JOIN categories AS c ON p.category_id = c.id
+            $where_clause";
+
+$stmt_count = mysqli_prepare($koneksi, $q_count);
+
+if (!$stmt_count) {
+    die('Query hitung gagal disiapkan: ' . mysqli_error($koneksi));
+}
+
+if ($search !== '') {
+    mysqli_stmt_bind_param($stmt_count, "ss", $search_param, $search_param);
+}
+
+mysqli_stmt_execute($stmt_count);
+$result_count = mysqli_stmt_get_result($stmt_count);
+$row_count = mysqli_fetch_assoc($result_count);
+$total_data = (int)($row_count['total'] ?? 0);
+mysqli_stmt_close($stmt_count);
+
+$total_pages = ($total_data > 0) ? (int)ceil($total_data / $limit) : 1;
+if ($page > $total_pages) {
+    $page = $total_pages;
+}
+$offset = ($page - 1) * $limit;
+
+// Mengambil data barang (maksimal 20 per halaman) untuk semua akun yang login
+$q = "SELECT
+        p.id,
+        p.kode_barang,
+        p.nama_barang,
+        p.stok,
+        p.harga_satuan,
+        c.nama_kategori,
+        c.lokasi_rak
+      FROM products AS p
+      INNER JOIN categories AS c ON p.category_id = c.id
+      $where_clause
+      ORDER BY p.id DESC
+      LIMIT ? OFFSET ?";
+
+// Menyiapkan Query
+$stmt = mysqli_prepare($koneksi, $q);
+
+if (!$stmt) {
+    die('Query gagal disiapkan: ' . mysqli_error($koneksi));
+}
+
+// Mengisi parameter query
+if ($search !== '') {
+    mysqli_stmt_bind_param($stmt, "ssii", $search_param, $search_param, $limit, $offset);
+} else {
+    mysqli_stmt_bind_param($stmt, "ii", $limit, $offset);
+}
+
+// Menjalankan Query
 mysqli_stmt_execute($stmt);
 
-//Mengambil hasil query
+// Mengambil hasil query
 $result = mysqli_stmt_get_result($stmt);
 
-if($result === false){
-    die('Gagal Mengambil data produk.');
+if ($result === false) {
+    die('Gagal mengambil data produk.');
 }
 
 ?>
@@ -55,6 +100,7 @@ if($result === false){
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - StokKu</title>
 
+    <link rel="preload" href="../../assets/fonts/Etna.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="../../assets/css/dashboard.css">
 </head>
 <body>
@@ -142,18 +188,21 @@ if($result === false){
 
                 <div class="toolbar">
 
-                    <div class="search-container">
+                    <form method="GET" action="dashboard.php" class="search-container" id="searchForm">
 
                         <input
                             type="search"
+                            name="search"
+                            id="searchInput"
+                            value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
                             placeholder="Cari barang (kode atau nama)..."
                         >
 
-                        <button type="button" class="search-button">
+                        <button type="submit" class="search-button" title="Cari">
                             <span>⌕</span>
                         </button>
 
-                    </div>
+                    </form>
 
                     <a href="tambah.php" class="add-button">
                         <span>＋</span>
@@ -214,33 +263,6 @@ if($result === false){
                                                 Edit
                                             </a>
 
-                                            |
-
-                                            <form
-                                                action="hapus.php"
-                                                method="POST"
-                                                style="display: inline;"
-                                                onsubmit="return confirm('Yakin ingin menghapus barang ini?');"
-                                            >
-
-                                                <input
-                                                    type="hidden"
-                                                    name="id"
-                                                    value="<?= (int)$row['id'] ?>"
-                                                >
-
-                                                <input
-                                                    type="hidden"
-                                                    name="csrf_token"
-                                                    value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
-                                                >
-
-                                                <button type="submit">
-                                                    Hapus
-                                                </button>
-
-                                            </form>
-
                                         </td>
                                     </tr>
 
@@ -260,12 +282,43 @@ if($result === false){
 
                 </div>
 
+                <!-- PAGINATION -->
+                <?php if ($total_data > 0): ?>
+                    <?php
+                        $search_query = ($search !== '') ? '&search=' . urlencode($search) : '';
+                    ?>
+                    <div class="pagination-container">
+                        <div class="pagination-info">
+                            Halaman <?= $page ?> dari <?= $total_pages ?> (Total <?= $total_data ?> barang)
+                        </div>
+
+                        <div class="pagination-buttons">
+                            <?php if ($page > 1): ?>
+                                <a href="dashboard.php?page=<?= $page - 1 . $search_query ?>" class="page-btn">
+                                    &laquo; Prev
+                                </a>
+                            <?php else: ?>
+                                <span class="page-btn disabled">&laquo; Prev</span>
+                            <?php endif; ?>
+
+                            <?php if ($page < $total_pages): ?>
+                                <a href="dashboard.php?page=<?= $page + 1 . $search_query ?>" class="page-btn">
+                                    Next &raquo;
+                                </a>
+                            <?php else: ?>
+                                <span class="page-btn disabled">Next &raquo;</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
             </section>
 
         </main>
 
     </div>
 
+    <script src="../../assets/js/dashboard.js"></script>
 </body>
 </html>
     

@@ -9,6 +9,11 @@ require_once __DIR__ . '/../../config/koneksi.php';
 
 $errors = array();
 
+// Membuat token aman jika belum tersedia
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $user_id = $_SESSION['user_id'];
 
 // Mengambil ID barang dari URL
@@ -23,11 +28,11 @@ if ($product_id === false || $product_id < 1) {
     exit();
 }
 
-// Mengambil data barang berdasarkan ID dan pemiliknya
+// Mengambil data barang berdasarkan ID
 $q = "SELECT id, kode_barang, nama_barang,
              category_id, stok, harga_satuan
       FROM products
-      WHERE id = ? AND user_id = ?
+      WHERE id = ?
       LIMIT 1";
 
 $stmt = mysqli_prepare($koneksi, $q);
@@ -38,9 +43,8 @@ if (!$stmt) {
 
 mysqli_stmt_bind_param(
     $stmt,
-    "ii",
-    $product_id,
-    $user_id
+    "i",
+    $product_id
 );
 
 mysqli_stmt_execute($stmt);
@@ -164,16 +168,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (empty($errors)) {
 
         $q = "SELECT id FROM products
-              WHERE user_id = ?
-              AND kode_barang = ?
+              WHERE kode_barang = ?
               AND id <> ?";
 
         $stmt = mysqli_prepare($koneksi, $q);
 
         mysqli_stmt_bind_param(
             $stmt,
-            "isi",
-            $user_id,
+            "si",
             $kode_barang,
             $product_id
         );
@@ -197,20 +199,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                   nama_barang = ?,
                   stok = ?,
                   harga_satuan = ?
-              WHERE id = ? AND user_id = ?";
+              WHERE id = ?";
 
         $stmt = mysqli_prepare($koneksi, $q);
 
         mysqli_stmt_bind_param(
             $stmt,
-            "issisii",
+            "issisi",
             $category_id_value,
             $kode_barang,
             $nama_barang,
             $stok_value,
             $harga_satuan,
-            $product_id,
-            $user_id
+            $product_id
         );
 
         $r = mysqli_stmt_execute($stmt);
@@ -259,6 +260,7 @@ if (!$result_kategori) {
 
     <title>Edit Barang - StokKu</title>
 
+    <link rel="preload" href="../../assets/fonts/Etna.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="../../assets/css/dashboard.css">
     <link rel="stylesheet" href="../../assets/css/edit.css">
 </head>
@@ -433,15 +435,18 @@ if (!$result_kategori) {
 
                         </div>
 
-                        <div class="edit-actions"
-                             style="grid-template-columns: 1fr 1fr;">
+                        <div class="edit-actions">
 
                             <a href="dashboard.php" class="cancel-button">
                                 Batal
                             </a>
 
+                            <a href="#confirm-delete" class="delete-button">
+                                Hapus
+                            </a>
+
                             <button type="submit" class="save-button">
-                                Simpan Perubahan
+                                Simpan
                             </button>
 
                         </div>
@@ -454,6 +459,37 @@ if (!$result_kategori) {
 
         </main>
 
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS -->
+    <div id="confirm-delete" class="modal-overlay">
+        <a href="#" class="modal-backdrop"></a>
+
+        <div class="modal-box">
+            <div class="warning-icon">!</div>
+            <h3>Hapus Barang</h3>
+            <p>Apakah anda yakin ingin menghapus barang ini?</p>
+
+            <div class="modal-actions">
+                <a href="#" class="modal-cancel">Batal</a>
+
+                <form action="hapus.php" method="POST" style="margin: 0;">
+                    <input
+                        type="hidden"
+                        name="id"
+                        value="<?= (int)$product_id ?>"
+                    >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
+                    >
+                    <button type="submit" class="modal-delete" style="width: 100%;">
+                        Hapus
+                    </button>
+                </form>
+            </div>
+        </div>
     </div>
 
 </body>
