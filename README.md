@@ -2,6 +2,8 @@
 
 **StokKu** adalah aplikasi web sederhana untuk membantu pemilik atau pengelola Usaha Mikro, Kecil, dan Menengah (UMKM) mencatat data barang, kategori/lokasi rak, jumlah stok, dan harga satuan secara terpusat. Aplikasi berfokus pada satu modul CRUD utama, yaitu pengelolaan data barang, serta dilengkapi autentikasi pengguna dan pencarian barang instan (*live search*).
 
+> **Akses Aplikasi Online (Live Demo):** [https://stokku.freedev.app/pages/login.php](https://stokku.freedev.app/pages/login.php)
+
 ---
 
 ## Informasi Proyek & Anggota Kelompok
