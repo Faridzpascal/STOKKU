@@ -5,15 +5,16 @@ $page_title = 'Login';
 
 session_start();
 
-require_once __DIR__ . '/../config/koneksi.php';
+require('../config/koneksi.php');
 
 $errors = array();
 
+// Memeriksa apakah form sudah dikirim
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     // Mengambil data dari form
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $username = trim($_POST['username']);
+    $password = $_POST['password'];
 
     // Validasi username
     if (empty($username)) {
@@ -25,63 +26,64 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $errors[] = 'Password harus diisi.';
     }
 
-    // Jika tidak ada error validasi
+    // Jika tidak ada error
     if (empty($errors)) {
 
-        // Mencari akun berdasarkan username
-        $q = "SELECT id, nama, username, password_hash
-              FROM users
-              WHERE username = ?
-              LIMIT 1";
+        // Mengamankan username untuk query SQL
+        $username = mysqli_real_escape_string($koneksi, $username);
 
-        $stmt = mysqli_prepare($koneksi, $q);
+        // Mencari username di database
+        $q = "SELECT * FROM users WHERE username = '$username'";
 
-        if ($stmt) {
+        $r = mysqli_query($koneksi, $q);
 
-            mysqli_stmt_bind_param($stmt, "s", $username);
-            mysqli_stmt_execute($stmt);
+        // Memeriksa hasil query
+        if ($r) {
 
-            mysqli_stmt_bind_result(
-                $stmt,
-                $id,
-                $nama,
-                $username_db,
-                $password_hash
-            );
+            // Menghitung jumlah data
+            $num = mysqli_num_rows($r);
 
-            // Memeriksa apakah username ditemukan
-            if (mysqli_stmt_fetch($stmt)) {
+            if ($num > 0) {
 
-                // Memeriksa kecocokan password
-                if (password_verify($password, $password_hash)) {
+                // Mengambil data pengguna
+                $row = mysqli_fetch_array($r, MYSQLI_ASSOC);
+
+                // Memeriksa password
+                if (password_verify($password, $row['password_hash'])) {
 
                     // Membuat session pengguna
                     session_regenerate_id(true);
 
-                    $_SESSION['user_id'] = $id;
-                    $_SESSION['nama'] = $nama;
-                    $_SESSION['username'] = $username_db;
+                    $_SESSION['user_id'] = $row['id'];
+                    $_SESSION['nama'] = $row['nama'];
+                    $_SESSION['username'] = $row['username'];
 
-                    mysqli_stmt_close($stmt);
-
-                    // Mengarahkan pengguna ke dashboard
-                    header("Location: products/dashboard.php");
+                    // Mengarahkan ke dashboard
+                    header('Location: products/dashboard.php');
                     exit();
 
                 } else {
+
                     $errors[] = 'Username atau password salah.';
+
                 }
 
             } else {
+
                 $errors[] = 'Username atau password salah.';
+
             }
 
-            mysqli_stmt_close($stmt);
+            mysqli_free_result($r);
 
         } else {
+
             $errors[] = 'Terjadi kesalahan saat memproses login.';
+
         }
+
     }
+
 }
 
 ?>
@@ -113,10 +115,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 echo '<div class="error-message">';
 
                 foreach ($errors as $msg) {
-                    echo htmlspecialchars($msg, ENT_QUOTES, 'UTF-8') . '<br>';
+                    echo $msg . '<br>';
                 }
 
                 echo '</div>';
+
             }
 
             ?>
@@ -128,7 +131,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         type="text"
                         name="username"
                         placeholder="Username"
-                        value="<?= htmlspecialchars($username ?? '', ENT_QUOTES, 'UTF-8') ?>"
                         required
                     >
                 </div>

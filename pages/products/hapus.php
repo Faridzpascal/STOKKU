@@ -14,12 +14,12 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST') {
 }
 
 // Memeriksa token keamanan
-$token = $_POST['csrf_token'] ?? '';
+$token = isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '';
 
 if (
     !isset($_SESSION['csrf_token']) ||
     !is_string($token) ||
-    !hash_equals($_SESSION['csrf_token'], $token)
+    $_SESSION['csrf_token'] !== $token
 ) {
     header("Location: dashboard.php?status=invalid_request");
     exit();
@@ -27,7 +27,7 @@ if (
 
 // Mengambil ID barang dari form
 $product_id = filter_var(
-    $_POST['id'] ?? '',
+    isset($_POST['id']) ? $_POST['id'] : '',
     FILTER_VALIDATE_INT
 );
 
@@ -38,50 +38,35 @@ if ($product_id === false || $product_id === null || $product_id < 1) {
 }
 
 // Mengambil ID pengguna yang sedang login
-$user_id = $_SESSION['user_id'];
+$user_id = (int) $_SESSION['user_id'];
 
-// Query untuk menghapus barang
+// Query untuk menghapus barang milik pengguna
 $q = "DELETE FROM products
-      WHERE id = ?";
-
-// Menyiapkan query
-$stmt = mysqli_prepare($koneksi, $q);
-
-if (!$stmt) {
-    die('Query gagal disiapkan: ' . mysqli_error($koneksi));
-}
-
-// Mengisi parameter query
-mysqli_stmt_bind_param(
-    $stmt,
-    "i",
-    $product_id
-);
+      WHERE id = $product_id
+      AND user_id = $user_id";
 
 // Menjalankan query DELETE
-$r = mysqli_stmt_execute($stmt);
+$result = mysqli_query($koneksi, $q);
 
 // Memeriksa hasil penghapusan
-if ($r && mysqli_stmt_affected_rows($stmt) > 0) {
+if ($result) {
 
-    mysqli_stmt_close($stmt);
+    if (mysqli_affected_rows($koneksi) > 0) {
 
-    header("Location: dashboard.php?status=deleted");
-    exit();
+        header("Location: dashboard.php?status=deleted");
+        exit();
 
-} elseif ($r) {
+    } else {
 
-    mysqli_stmt_close($stmt);
+        header("Location: dashboard.php?status=not_found");
+        exit();
 
-    header("Location: dashboard.php?status=not_found");
-    exit();
+    }
 
 } else {
 
-    $error = mysqli_stmt_error($stmt);
-    mysqli_stmt_close($stmt);
+    die('Gagal menghapus barang: ' . mysqli_error($koneksi));
 
-    die('Gagal menghapus barang: ' . htmlspecialchars($error, ENT_QUOTES, 'UTF-8'));
 }
 
 ?>

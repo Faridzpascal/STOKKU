@@ -3,17 +3,22 @@
 
 $page_title = 'Register';
 
-require_once __DIR__ . '/../config/koneksi.php';
+require('../config/koneksi.php');
 
 $errors = array();
 $success = '';
 
+$nama = '';
+$username = '';
+$password = '';
+
+// Memeriksa apakah form sudah dikirim
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     // Mengambil data dari form
-    $nama = trim($_POST['nama'] ?? '');
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $nama = trim($_POST['nama']);
+    $username = trim($_POST['username']);
+    $password = $_POST['password'];
 
     // Validasi nama
     if (empty($nama)) {
@@ -35,53 +40,59 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // Jika tidak ada error
     if (empty($errors)) {
 
+        // Mengamankan data untuk query SQL
+        $nama_db = mysqli_real_escape_string($koneksi, $nama);
+        $username_db = mysqli_real_escape_string($koneksi, $username);
+
         // Memeriksa apakah username sudah digunakan
-        $q = "SELECT id FROM users WHERE username = ?";
+        $q = "SELECT id FROM users WHERE username = '$username_db'";
 
-        $stmt = mysqli_prepare($koneksi, $q);
-        mysqli_stmt_bind_param($stmt, "s", $username);
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_store_result($stmt);
+        $r = mysqli_query($koneksi, $q);
 
-        if (mysqli_stmt_num_rows($stmt) > 0) {
+        if ($r) {
 
-            $errors[] = 'Username sudah digunakan.';
+            // Menghitung jumlah username
+            $num = mysqli_num_rows($r);
+
+            if ($num > 0) {
+
+                $errors[] = 'Username sudah digunakan.';
+
+            } else {
+
+                // Mengamankan password menggunakan hash
+                $password_hash = password_hash($password, PASSWORD_DEFAULT);
+
+                $password_hash = mysqli_real_escape_string($koneksi, $password_hash);
+
+                // Menyimpan data pengguna
+                $q = "INSERT INTO users (nama, username, password_hash)
+                      VALUES ('$nama_db', '$username_db', '$password_hash')";
+
+                $r = mysqli_query($koneksi, $q);
+
+                if ($r) {
+
+                    $success = 'Registrasi berhasil! Silakan login.';
+
+                } else {
+
+                    $errors[] = 'Kamu belum berhasil mendaftar. Silakan coba lagi.';
+
+                }
+
+            }
+
+            mysqli_free_result($r);
 
         } else {
 
-            // Mengamankan password menggunakan hash
-            $password_hash = password_hash(
-                $password,
-                PASSWORD_DEFAULT
-            );
+            $errors[] = 'Terjadi kesalahan saat memeriksa username.';
 
-            // Menyimpan data pengguna
-            $q = "INSERT INTO users (nama, username, password_hash)
-                  VALUES (?, ?, ?)";
-
-            $stmt_insert = mysqli_prepare($koneksi, $q);
-
-            mysqli_stmt_bind_param(
-                $stmt_insert,
-                "sss",
-                $nama,
-                $username,
-                $password_hash
-            );
-
-            $r = mysqli_stmt_execute($stmt_insert);
-
-            if ($r) {
-                $success = 'Registrasi berhasil! Silakan login.';
-            } else {
-                $errors[] = 'Kamu belum berhasil mendaftar. Silakan coba lagi.';
-            }
-
-            mysqli_stmt_close($stmt_insert);
         }
 
-        mysqli_stmt_close($stmt);
     }
+
 }
 
 ?>
@@ -111,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 echo '<div class="error-message">';
 
                 foreach ($errors as $msg) {
-                    echo htmlspecialchars($msg, ENT_QUOTES, 'UTF-8') . '<br>';
+                    echo $msg . '<br>';
                 }
 
                 echo '</div>';
@@ -120,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             // Menampilkan pesan berhasil
             if (!empty($success)) {
                 echo '<div class="success-message">';
-                echo htmlspecialchars($success, ENT_QUOTES, 'UTF-8');
+                echo $success;
                 echo '<br><a href="login.php">Login sekarang</a>';
                 echo '</div>';
             }
@@ -134,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         name="nama"
                         placeholder="Nama Lengkap"
                         maxlength="100"
-                        value="<?= htmlspecialchars($nama ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                        value="<?= $nama ?>"
                         required
                     >
                 </div>
@@ -145,7 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         name="username"
                         placeholder="Username"
                         maxlength="50"
-                        value="<?= htmlspecialchars($username ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                        value="<?= $username ?>"
                         required
                     >
                 </div>

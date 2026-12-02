@@ -14,73 +14,41 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-$user_id = $_SESSION['user_id'];
+$user_id = (int) $_SESSION['user_id'];
 
 // Mengambil ID barang dari URL
 $product_id = filter_var(
-    $_GET['id'] ?? '',
+    isset($_GET['id']) ? $_GET['id'] : '',
     FILTER_VALIDATE_INT
 );
 
 // Memastikan ID barang valid
-if ($product_id === false || $product_id < 1) {
+if ($product_id === false || $product_id === null || $product_id < 1) {
     header("Location: dashboard.php");
     exit();
 }
 
-// Mengambil data barang berdasarkan ID
+// Mengambil data barang berdasarkan ID dan pengguna
 $q = "SELECT id, kode_barang, nama_barang,
              category_id, stok, harga_satuan
       FROM products
-      WHERE id = ?
+      WHERE id = $product_id
+      AND user_id = $user_id
       LIMIT 1";
 
-$stmt = mysqli_prepare($koneksi, $q);
+$result = mysqli_query($koneksi, $q);
 
-if (!$stmt) {
-    die('Query gagal disiapkan.');
+if (!$result) {
+    die('Gagal mengambil data barang.');
 }
 
-mysqli_stmt_bind_param(
-    $stmt,
-    "i",
-    $product_id
-);
+// Mengambil data barang
+$product = mysqli_fetch_assoc($result);
 
-mysqli_stmt_execute($stmt);
-
-mysqli_stmt_bind_result(
-    $stmt,
-    $db_id,
-    $db_kode,
-    $db_nama,
-    $db_category,
-    $db_stok,
-    $db_harga
-);
-
-// Memeriksa apakah barang ditemukan
-if (mysqli_stmt_fetch($stmt)) {
-
-    $product = array(
-        'id' => $db_id,
-        'kode_barang' => $db_kode,
-        'nama_barang' => $db_nama,
-        'category_id' => $db_category,
-        'stok' => $db_stok,
-        'harga_satuan' => $db_harga
-    );
-
-} else {
-
-    $product = null;
-
-}
-
-mysqli_stmt_close($stmt);
+mysqli_free_result($result);
 
 // Jika barang tidak ditemukan atau bukan milik pengguna
-if ($product === null) {
+if (!$product) {
     header("Location: dashboard.php");
     exit();
 }
@@ -96,11 +64,11 @@ $harga_satuan = $product['harga_satuan'];
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     // Mengambil data dari form
-    $kode_barang = trim($_POST['kode_barang'] ?? '');
-    $nama_barang = trim($_POST['nama_barang'] ?? '');
-    $category_id = $_POST['category_id'] ?? '';
-    $stok = $_POST['stok'] ?? '';
-    $harga_satuan = trim($_POST['harga_satuan'] ?? '');
+    $kode_barang = isset($_POST['kode_barang']) ? trim($_POST['kode_barang']) : '';
+    $nama_barang = isset($_POST['nama_barang']) ? trim($_POST['nama_barang']) : '';
+    $category_id = isset($_POST['category_id']) ? $_POST['category_id'] : '';
+    $stok = isset($_POST['stok']) ? $_POST['stok'] : '';
+    $harga_satuan = isset($_POST['harga_satuan']) ? trim($_POST['harga_satuan']) : '';
 
     // Validasi kode barang
     if ($kode_barang == '') {
@@ -117,108 +85,90 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 
     // Validasi kategori
-    $category_id_value = filter_var(
-        $category_id,
-        FILTER_VALIDATE_INT
-    );
+    $category_id_value = filter_var($category_id, FILTER_VALIDATE_INT);
 
-    if ($category_id_value === false || $category_id_value < 1) {
+    if ($category_id_value === false || $category_id_value === null || $category_id_value < 1) {
         $errors[] = 'Silakan pilih kategori barang.';
     }
 
     // Validasi stok
-    $stok_value = filter_var(
-        $stok,
-        FILTER_VALIDATE_INT
-    );
+    $stok_value = filter_var($stok, FILTER_VALIDATE_INT);
 
-    if ($stok_value === false || $stok_value < 0) {
+    if ($stok_value === false || $stok_value === null || $stok_value < 0) {
         $errors[] = 'Stok harus berupa angka nol atau lebih.';
     }
 
     // Validasi harga
-    if (!preg_match('/^\d{1,13}(\.\d{1,2})?$/', $harga_satuan)) {
+    if (!is_numeric($harga_satuan) || $harga_satuan < 0) {
         $errors[] = 'Harga harus berupa angka yang valid.';
     }
 
     // Memeriksa kategori di database
     if (empty($errors)) {
 
-        $q = "SELECT id FROM categories WHERE id = ?";
+        $q = "SELECT id FROM categories
+              WHERE id = $category_id_value";
 
-        $stmt = mysqli_prepare($koneksi, $q);
+        $result = mysqli_query($koneksi, $q);
 
-        mysqli_stmt_bind_param(
-            $stmt,
-            "i",
-            $category_id_value
-        );
+        if (!$result) {
+            $errors[] = 'Gagal memeriksa kategori.';
+        } else {
 
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_store_result($stmt);
+            if (mysqli_num_rows($result) == 0) {
+                $errors[] = 'Kategori tidak ditemukan.';
+            }
 
-        if (mysqli_stmt_num_rows($stmt) == 0) {
-            $errors[] = 'Kategori tidak ditemukan.';
+            mysqli_free_result($result);
         }
-
-        mysqli_stmt_close($stmt);
     }
 
     // Memeriksa kode barang yang duplikat
     if (empty($errors)) {
 
+        $kode_barang_db = mysqli_real_escape_string($koneksi, $kode_barang);
+
         $q = "SELECT id FROM products
-              WHERE kode_barang = ?
-              AND id <> ?";
+              WHERE user_id = $user_id
+              AND kode_barang = '$kode_barang_db'
+              AND id <> $product_id";
 
-        $stmt = mysqli_prepare($koneksi, $q);
+        $result = mysqli_query($koneksi, $q);
 
-        mysqli_stmt_bind_param(
-            $stmt,
-            "si",
-            $kode_barang,
-            $product_id
-        );
+        if (!$result) {
+            $errors[] = 'Gagal memeriksa kode barang.';
+        } else {
 
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_store_result($stmt);
+            if (mysqli_num_rows($result) > 0) {
+                $errors[] = 'Kode barang sudah digunakan.';
+            }
 
-        if (mysqli_stmt_num_rows($stmt) > 0) {
-            $errors[] = 'Kode barang sudah digunakan.';
+            mysqli_free_result($result);
         }
-
-        mysqli_stmt_close($stmt);
     }
 
     // Memperbarui data barang
     if (empty($errors)) {
 
+        // Mengamankan data teks
+        $kode_barang_db = mysqli_real_escape_string($koneksi, $kode_barang);
+        $nama_barang_db = mysqli_real_escape_string($koneksi, $nama_barang);
+
+        $stok_value = (int) $stok_value;
+        $harga_value = (float) $harga_satuan;
+
         $q = "UPDATE products
-              SET category_id = ?,
-                  kode_barang = ?,
-                  nama_barang = ?,
-                  stok = ?,
-                  harga_satuan = ?
-              WHERE id = ?";
+              SET category_id = $category_id_value,
+                  kode_barang = '$kode_barang_db',
+                  nama_barang = '$nama_barang_db',
+                  stok = $stok_value,
+                  harga_satuan = $harga_value
+              WHERE id = $product_id
+              AND user_id = $user_id";
 
-        $stmt = mysqli_prepare($koneksi, $q);
+        $result = mysqli_query($koneksi, $q);
 
-        mysqli_stmt_bind_param(
-            $stmt,
-            "issisi",
-            $category_id_value,
-            $kode_barang,
-            $nama_barang,
-            $stok_value,
-            $harga_satuan,
-            $product_id
-        );
-
-        $r = mysqli_stmt_execute($stmt);
-
-        if ($r) {
-
-            mysqli_stmt_close($stmt);
+        if ($result) {
 
             // Kembali ke dashboard
             header("Location: dashboard.php?status=updated");
@@ -226,15 +176,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         } else {
 
-            if (mysqli_stmt_errno($stmt) == 1062) {
+            if (mysqli_errno($koneksi) == 1062) {
                 $errors[] = 'Kode barang sudah digunakan.';
             } else {
                 $errors[] = 'Data barang gagal diperbarui.';
             }
 
         }
-
-        mysqli_stmt_close($stmt);
     }
 }
 

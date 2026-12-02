@@ -1,59 +1,76 @@
+
 <?php
 
 require_once __DIR__ . '/../../includes/cek_login.php';
 
 require_once __DIR__ . '/../../config/koneksi.php';
 
-// Membuat token aman jika belum tersedia 
-if(empty($_SESSION['csrf_token'])) {
+// Membuat token aman jika belum tersedia
+if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Mengambil parameter pencarian dan halaman (pagination)
-$search = trim($_GET['search'] ?? '');
+// Mengambil parameter pencarian dan halaman
+$search = '';
+if (isset($_GET['search'])) {
+    $search = trim($_GET['search']);
+}
+
 $limit = 20;
-$page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
-if ($page === false || $page < 1) {
+
+$page = 1;
+if (isset($_GET['page'])) {
+    $page = (int) $_GET['page'];
+}
+
+if ($page < 1) {
     $page = 1;
 }
 
-// Kondisi pencarian jika ada kata kunci
-$where_clause = "";
-$search_param = "%" . $search . "%";
+// Mengambil ID pengguna yang sedang login
+$user_id = (int) $_SESSION['user_id'];
 
-if ($search !== '') {
-    $where_clause = "WHERE (p.kode_barang LIKE ? OR p.nama_barang LIKE ?)";
+// Mengamankan kata kunci pencarian
+$search_db = mysqli_real_escape_string($koneksi, $search);
+
+// Kondisi pencarian berdasarkan pengguna
+$where_clause = "WHERE p.user_id = '$user_id'";
+
+if ($search != '') {
+    $where_clause .= " AND (p.kode_barang LIKE '%$search_db%'
+                      OR p.nama_barang LIKE '%$search_db%')";
 }
 
-// Menghitung total data barang di database
+// Menghitung total data barang milik pengguna
 $q_count = "SELECT COUNT(*) AS total
             FROM products AS p
             INNER JOIN categories AS c ON p.category_id = c.id
             $where_clause";
 
-$stmt_count = mysqli_prepare($koneksi, $q_count);
+$result_count = mysqli_query($koneksi, $q_count);
 
-if (!$stmt_count) {
-    die('Query hitung gagal disiapkan: ' . mysqli_error($koneksi));
+if (!$result_count) {
+    die('Query hitung gagal: ' . mysqli_error($koneksi));
 }
 
-if ($search !== '') {
-    mysqli_stmt_bind_param($stmt_count, "ss", $search_param, $search_param);
-}
-
-mysqli_stmt_execute($stmt_count);
-$result_count = mysqli_stmt_get_result($stmt_count);
+// Mengambil jumlah data
 $row_count = mysqli_fetch_assoc($result_count);
-$total_data = (int)($row_count['total'] ?? 0);
-mysqli_stmt_close($stmt_count);
 
-$total_pages = ($total_data > 0) ? (int)ceil($total_data / $limit) : 1;
+$total_data = (int) $row_count['total'];
+
+mysqli_free_result($result_count);
+
+// Menghitung total halaman
+$total_pages = ($total_data > 0) ? ceil($total_data / $limit) : 1;
+
 if ($page > $total_pages) {
     $page = $total_pages;
 }
+
+// Menghitung posisi data
 $offset = ($page - 1) * $limit;
 
-// Mengambil data barang (maksimal 20 per halaman) untuk semua akun yang login
+// Mengambil data barang milik pengguna
 $q = "SELECT
         p.id,
         p.kode_barang,
@@ -66,33 +83,17 @@ $q = "SELECT
       INNER JOIN categories AS c ON p.category_id = c.id
       $where_clause
       ORDER BY p.id DESC
-      LIMIT ? OFFSET ?";
+      LIMIT $limit OFFSET $offset";
 
-// Menyiapkan Query
-$stmt = mysqli_prepare($koneksi, $q);
+// Menjalankan query
+$result = mysqli_query($koneksi, $q);
 
-if (!$stmt) {
-    die('Query gagal disiapkan: ' . mysqli_error($koneksi));
-}
-
-// Mengisi parameter query
-if ($search !== '') {
-    mysqli_stmt_bind_param($stmt, "ssii", $search_param, $search_param, $limit, $offset);
-} else {
-    mysqli_stmt_bind_param($stmt, "ii", $limit, $offset);
-}
-
-// Menjalankan Query
-mysqli_stmt_execute($stmt);
-
-// Mengambil hasil query
-$result = mysqli_stmt_get_result($stmt);
-
-if ($result === false) {
-    die('Gagal mengambil data produk.');
+if (!$result) {
+    die('Gagal mengambil data produk: ' . mysqli_error($koneksi));
 }
 
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -177,6 +178,7 @@ if ($result === false) {
                     </p>
 
                 <?php endif; ?>
+
                 <!-- Notifikasi Pencarian -->
                 <?php if (isset($_GET['status']) && $_GET['status'] == 'not_found'): ?>
 
@@ -227,7 +229,6 @@ if ($result === false) {
                             </tr>
                         </thead>
 
-                        
                         <tbody>
 
                             <?php if (mysqli_num_rows($result) > 0): ?>
@@ -284,9 +285,11 @@ if ($result === false) {
 
                 <!-- PAGINATION -->
                 <?php if ($total_data > 0): ?>
+
                     <?php
-                        $search_query = ($search !== '') ? '&search=' . urlencode($search) : '';
+                        $search_query = ($search != '') ? '&search=' . urlencode($search) : '';
                     ?>
+
                     <div class="pagination-container">
                         <div class="pagination-info">
                             Halaman <?= $page ?> dari <?= $total_pages ?> (Total <?= $total_data ?> barang)
@@ -310,6 +313,7 @@ if ($result === false) {
                             <?php endif; ?>
                         </div>
                     </div>
+
                 <?php endif; ?>
 
             </section>
@@ -321,4 +325,3 @@ if ($result === false) {
     <script src="../../assets/js/dashboard.js"></script>
 </body>
 </html>
-    
