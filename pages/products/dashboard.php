@@ -11,16 +11,8 @@ if (isset($_GET['search'])) {
     $search = trim($_GET['search']);
 }
 
-$limit = 20;
-
-$page = 1;
-if (isset($_GET['page'])) {
-    $page = (int) $_GET['page'];
-}
-
-if ($page < 1) {
-    $page = 1;
-}
+// Jumlah data yang ditampilkan dalam satu halaman
+$display = 20;
 
 // Mengambil ID pengguna yang sedang login
 $user_id = (int) $_SESSION['user_id'];
@@ -28,19 +20,20 @@ $user_id = (int) $_SESSION['user_id'];
 // Mengamankan kata kunci pencarian
 $search_db = mysqli_real_escape_string($koneksi, $search);
 
-// Kondisi pencarian berdasarkan pengguna
-$where_clause = "WHERE p.user_id = '$user_id'";
 
-if ($search != '') {
-    $where_clause .= " AND (p.kode_barang LIKE '%$search_db%'
-                      OR p.nama_barang LIKE '%$search_db%')";
-}
-
-// Menghitung total data barang milik pengguna
+// Menghitung jumlah seluruh data barang milik pengguna
 $q_count = "SELECT COUNT(*) AS total
             FROM products AS p
             INNER JOIN categories AS c ON p.category_id = c.id
-            $where_clause";
+            WHERE p.user_id = '$user_id'";
+
+
+if ($search != '') {
+    $q_count .= " AND (p.kode_barang LIKE '%$search_db%'
+                      OR p.nama_barang LIKE '%$search_db%')";
+}
+
+
 
 $result_count = mysqli_query($koneksi, $q_count);
 
@@ -50,24 +43,39 @@ if (!$result_count) {
 
 // Mengambil jumlah data
 $row_count = mysqli_fetch_assoc($result_count);
-
-$total_data = (int) $row_count['total'];
+$record = (int) $row_count['total'];
 
 mysqli_free_result($result_count);
 
-// Menghitung total halaman
-if ($total_data > 0) {
-    $total_pages = ceil($total_data / $limit);
+// Menghitung jumlah halaman
+if ($record > $display) {
+    $pages = ceil($record / $display);
 } else {
-    $total_pages = 1;
+    $pages = 1;
 }
 
-if ($page > $total_pages) {
-    $page = $total_pages;
+// Menentukan posisi awal data
+if (isset($_GET['s']) && is_numeric($_GET['s'])) {
+    $start = (int) $_GET['s'];
+} else {
+    $start = 0;
 }
 
-// Menghitung posisi data
-$offset = ($page - 1) * $limit;
+// Memastikan posisi awal tidak kurang dari nol
+if ($start < 0) {
+    $start = 0;
+}
+
+// Menghitung posisi awal halaman terakhir
+$last_start = ($pages - 1) * $display;
+
+// Jika posisi awal melebihi halaman terakhir
+if ($start > $last_start) {
+    $start = $last_start;
+}
+
+// Menentukan halaman yang sedang dibuka
+$current_page = ($start / $display) + 1;
 
 // Mengambil data barang milik pengguna
 $q = "SELECT
@@ -80,9 +88,22 @@ $q = "SELECT
         c.lokasi_rak
       FROM products AS p
       INNER JOIN categories AS c ON p.category_id = c.id
-      $where_clause
+      WHERE p.user_id = '$user_id'
       ORDER BY p.id DESC
-      LIMIT $limit OFFSET $offset";
+      LIMIT $start, $display";
+
+if ($search != '') {
+    $q .= " AND (
+        p.kode_barang LIKE '%$search_db%'
+        OR p.nama_barang LIKE '%$search_db%'
+    )";
+
+$q .= " ORDER BY p.id DESC
+    LIMIT $start, $display";
+
+        
+}
+
 
 // Menjalankan query
 $result = mysqli_query($koneksi, $q);
@@ -283,37 +304,41 @@ if (!$result) {
                 </div>
 
                 <!-- PAGINATION -->
-                <?php if ($total_data > 0): ?>
+                <?php if ($pages > 1): ?>
 
                     <?php
-                        if ($search != '') {
-    $search_query = '&search=' . urlencode($search);
-} else {
-    $search_query = '';
-}
+                    if ($search != '') {
+                        $search_query = '&search=' . urlencode($search);
+                    } else {
+                        $search_query = '';
+                    }
                     ?>
 
                     <div class="pagination-container">
                         <div class="pagination-info">
-                            Halaman <?= $page ?> dari <?= $total_pages ?> (Total <?= $total_data ?> barang)
+                            Halaman <?= $current_page ?> dari <?= $pages ?> (Total <?= $record ?> barang)
                         </div>
 
                         <div class="pagination-buttons">
-                            <?php if ($page > 1): ?>
-                                <a href="dashboard.php?page=<?= $page - 1 . $search_query ?>" class="page-btn">
-                                    &laquo; Prev
-                                </a>
-                            <?php else: ?>
-                                <span class="page-btn disabled">&laquo; Prev</span>
-                            <?php endif; ?>
 
-                            <?php if ($page < $total_pages): ?>
-                                <a href="dashboard.php?page=<?= $page + 1 . $search_query ?>" class="page-btn">
-                                    Next &raquo;
-                                </a>
-                            <?php else: ?>
-                                <span class="page-btn disabled">Next &raquo;</span>
-                            <?php endif; ?>
+                            <?php
+                            if ($current_page != 1) {
+                                echo '<a href="dashboard.php?s=' . ($start - $display) . '&search=' . urlencode($search) . '" class="page-btn">';
+                                echo '&laquo; Prev';
+                                echo '</a>';
+                            } else {
+                                echo '<span class="page-btn disabled">&laquo; Prev</span>';
+                            }
+
+                            if ($current_page != $pages) {
+                                echo '<a href="dashboard.php?s=' . ($start + $display) . '&search=' . urlencode($search) . '" class="page-btn">';
+                                echo 'Next &raquo;';
+                                echo '</a>';
+                            } else {
+                                echo '<span class="page-btn disabled">Next &raquo;</span>';
+                            }
+                            ?>
+
                         </div>
                     </div>
 
