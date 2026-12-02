@@ -44,15 +44,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $nama_db = mysqli_real_escape_string($koneksi, $nama);
         $username_db = mysqli_real_escape_string($koneksi, $username);
 
+       
         // Memeriksa apakah username sudah digunakan
         $q = "SELECT id FROM users WHERE username = '$username_db'";
 
-        $r = mysqli_query($koneksi, $q);
+        $result = mysqli_query($koneksi, $q);
 
-        if ($r) {
+        if ($result) {
 
             // Menghitung jumlah username
-            $num = mysqli_num_rows($r);
+            $num = mysqli_num_rows($result);
+
+            // Melepaskan hasil query SELECT
+            mysqli_free_result($result);
 
             if ($num > 0) {
 
@@ -67,11 +71,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                 // Menyimpan data pengguna
                 $q = "INSERT INTO users (nama, username, password_hash)
-                      VALUES ('$nama_db', '$username_db', '$password_hash')";
+                    VALUES ('$nama_db', '$username_db', '$password_hash')";
 
-                $r = mysqli_query($koneksi, $q);
+                $result_insert = mysqli_query($koneksi, $q);
 
-                if ($r) {
+                if ($result_insert) {
 
                     $success = 'Registrasi berhasil! Silakan login.';
 
@@ -80,16 +84,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $errors[] = 'Kamu belum berhasil mendaftar. Silakan coba lagi.';
 
                 }
-
             }
-
-            mysqli_free_result($r);
 
         } else {
 
-            $errors[] = 'Terjadi kesalahan saat memeriksa username.';
+    $errors[] = 'Terjadi kesalahan saat memeriksa username.';
 
         }
+
 
     }
 

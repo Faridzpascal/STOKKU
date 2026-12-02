@@ -16,12 +16,40 @@ $harga_satuan = '';
 // Memproses data ketika form dikirim
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-    // Mengambil data dari form
-    $kode_barang = isset($_POST['kode_barang']) ? trim($_POST['kode_barang']) : '';
-    $nama_barang = isset($_POST['nama_barang']) ? trim($_POST['nama_barang']) : '';
-    $category_id = isset($_POST['category_id']) ? $_POST['category_id'] : '';
-    $stok = isset($_POST['stok']) ? $_POST['stok'] : '';
-    $harga_satuan = isset($_POST['harga_satuan']) ? trim($_POST['harga_satuan']) : '';
+    // Mengambil data kode barang
+    if (isset($_POST['kode_barang'])) {
+        $kode_barang = trim($_POST['kode_barang']);
+    } else {
+        $kode_barang = '';
+    }
+
+    // Mengambil data nama barang
+    if (isset($_POST['nama_barang'])) {
+        $nama_barang = trim($_POST['nama_barang']);
+    } else {
+        $nama_barang = '';
+    }
+
+    // Mengambil data kategori
+    if (isset($_POST['category_id'])) {
+        $category_id = $_POST['category_id'];
+    } else {
+        $category_id = '';
+    }
+
+    // Mengambil data stok
+    if (isset($_POST['stok'])) {
+        $stok = $_POST['stok'];
+    } else {
+        $stok = '';
+    }
+
+    // Mengambil data harga satuan
+    if (isset($_POST['harga_satuan'])) {
+        $harga_satuan = trim($_POST['harga_satuan']);
+    } else {
+        $harga_satuan = '';
+    }
 
     // Validasi kode barang
     if ($kode_barang == '') {
@@ -51,7 +79,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $errors[] = 'Stok harus berupa angka nol atau lebih.';
     }
 
-    // Validasi harga satuan
     // Validasi harga satuan
     if (!is_numeric($harga_satuan) || $harga_satuan < 0) {
         $errors[] = 'Harga harus berupa angka yang valid.';
@@ -210,11 +237,7 @@ if (!$result_kategori) {
                 <div class="user-info">
                     <span>
                         Halo,
-                        <?= htmlspecialchars(
-                            $_SESSION['nama'],
-                            ENT_QUOTES,
-                            'UTF-8'
-                        ) ?>
+                        <?php echo $_SESSION['nama']; ?>
                     </span>
                 </div>
 
@@ -227,25 +250,29 @@ if (!$result_kategori) {
 
                 <div class="form-container">
 
-                    <?php if (!empty($errors)): ?>
+                    <?php
+                    if (!empty($errors)) {
+                    ?>
 
                         <div style="color: red; margin-bottom: 20px;">
 
-                            <?php foreach ($errors as $msg): ?>
+                            <?php
+                            foreach ($errors as $msg) {
+                            ?>
 
                                 <p>
-                                    <?= htmlspecialchars(
-                                        $msg,
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ) ?>
+                                    <?php echo $msg; ?>
                                 </p>
 
-                            <?php endforeach; ?>
+                            <?php
+                            }
+                            ?>
 
                         </div>
 
-                    <?php endif; ?>
+                    <?php
+                    }
+                    ?>
 
                     <form action="tambah.php" method="POST">
 
@@ -259,7 +286,7 @@ if (!$result_kategori) {
                                 name="kode_barang"
                                 placeholder="Masukkan kode barang"
                                 maxlength="50"
-                                value="<?= htmlspecialchars($kode_barang, ENT_QUOTES, 'UTF-8') ?>"
+                                value="<?php echo $kode_barang; ?>"
                                 required
                             >
 
@@ -275,7 +302,7 @@ if (!$result_kategori) {
                                 name="nama_barang"
                                 placeholder="Masukkan nama barang"
                                 maxlength="150"
-                                value="<?= htmlspecialchars($nama_barang, ENT_QUOTES, 'UTF-8') ?>"
+                                value="<?php echo $nama_barang; ?>"
                                 required
                             >
 
@@ -295,20 +322,27 @@ if (!$result_kategori) {
                                     Pilih kategori / rak
                                 </option>
 
-                                <?php while ($kategori = mysqli_fetch_assoc($result_kategori)): ?>
+                                <?php
+                                while ($kategori = mysqli_fetch_assoc($result_kategori)) {
+                                ?>
 
-                                    <option
-                                        value="<?= $kategori['id'] ?>"
-                                        <?= ((string)$category_id === (string)$kategori['id']) ? 'selected' : '' ?>
+                                    <option value="<?php echo $kategori['id']; ?>"
+                                        <?php
+                                        if ((string) $category_id === (string) $kategori['id']) {
+                                            echo 'selected';
+                                        } else {
+                                            echo '';
+                                        }
+                                        ?>
                                     >
-                                        <?= htmlspecialchars(
-                                            $kategori['nama_kategori'] . ' - ' . $kategori['lokasi_rak'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
+                                        <?php
+                                        echo $kategori['nama_kategori'] . ' - ' . $kategori['lokasi_rak'];
+                                        ?>
                                     </option>
 
-                                <?php endwhile; ?>
+                                <?php
+                                }
+                                ?>
 
                             </select>
 
@@ -325,7 +359,7 @@ if (!$result_kategori) {
                                 min="0"
                                 step="1"
                                 placeholder="Masukkan jumlah stok"
-                                value="<?= htmlspecialchars((string)$stok, ENT_QUOTES, 'UTF-8') ?>"
+                                value="<?php echo $stok; ?>"
                                 required
                             >
 
@@ -342,7 +376,7 @@ if (!$result_kategori) {
                                 min="0"
                                 step="0.01"
                                 placeholder="Masukkan harga satuan"
-                                value="<?= htmlspecialchars($harga_satuan, ENT_QUOTES, 'UTF-8') ?>"
+                                value="<?php echo $harga_satuan; ?>"
                                 required
                             >
 

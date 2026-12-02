@@ -5,11 +5,6 @@ require_once __DIR__ . '/../../includes/cek_login.php';
 
 require_once __DIR__ . '/../../config/koneksi.php';
 
-// Membuat token aman jika belum tersedia
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 // Mengambil parameter pencarian dan halaman
 $search = '';
 if (isset($_GET['search'])) {
@@ -61,7 +56,11 @@ $total_data = (int) $row_count['total'];
 mysqli_free_result($result_count);
 
 // Menghitung total halaman
-$total_pages = ($total_data > 0) ? ceil($total_data / $limit) : 1;
+if ($total_data > 0) {
+    $total_pages = ceil($total_data / $limit);
+} else {
+    $total_pages = 1;
+}
 
 if ($page > $total_pages) {
     $page = $total_pages;
@@ -141,7 +140,7 @@ if (!$result) {
                 <div class="user-info">
                     <span>
                         Halo,
-                        <?= htmlspecialchars($_SESSION['nama'], ENT_QUOTES, 'UTF-8') ?>
+                        <?= $_SESSION['nama'] ?>
                     </span>
                 </div>
 
@@ -196,7 +195,7 @@ if (!$result) {
                             type="search"
                             name="search"
                             id="searchInput"
-                            value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
+                            value="<?= $search ?>"
                             placeholder="Cari barang (kode atau nama)..."
                         >
 
@@ -237,17 +236,17 @@ if (!$result) {
 
                                     <tr>
                                         <td>
-                                            <?= htmlspecialchars($row['kode_barang'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?= $row['kode_barang'] ?>
                                         </td>
 
                                         <td>
-                                            <?= htmlspecialchars($row['nama_barang'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?= $row['nama_barang'] ?>
                                         </td>
 
                                         <td>
-                                            <?= htmlspecialchars($row['nama_kategori'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?= $row['nama_kategori'] ?>
                                             /
-                                            <?= htmlspecialchars($row['lokasi_rak'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?= $row['lokasi_rak'] ?>
                                         </td>
 
                                         <td>
@@ -287,7 +286,11 @@ if (!$result) {
                 <?php if ($total_data > 0): ?>
 
                     <?php
-                        $search_query = ($search != '') ? '&search=' . urlencode($search) : '';
+                        if ($search != '') {
+    $search_query = '&search=' . urlencode($search);
+} else {
+    $search_query = '';
+}
                     ?>
 
                     <div class="pagination-container">

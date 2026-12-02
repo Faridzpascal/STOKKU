@@ -9,18 +9,17 @@ require_once __DIR__ . '/../../config/koneksi.php';
 
 $errors = array();
 
-// Membuat token aman jika belum tersedia
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 $user_id = (int) $_SESSION['user_id'];
 
 // Mengambil ID barang dari URL
-$product_id = filter_var(
-    isset($_GET['id']) ? $_GET['id'] : '',
-    FILTER_VALIDATE_INT
-);
+if (isset($_GET['id'])) {
+    $id = $_GET['id'];
+} else {
+    $id = '';
+}
+
+$product_id = filter_var($id, FILTER_VALIDATE_INT);
 
 // Memastikan ID barang valid
 if ($product_id === false || $product_id === null || $product_id < 1) {
@@ -64,11 +63,35 @@ $harga_satuan = $product['harga_satuan'];
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     // Mengambil data dari form
-    $kode_barang = isset($_POST['kode_barang']) ? trim($_POST['kode_barang']) : '';
-    $nama_barang = isset($_POST['nama_barang']) ? trim($_POST['nama_barang']) : '';
-    $category_id = isset($_POST['category_id']) ? $_POST['category_id'] : '';
-    $stok = isset($_POST['stok']) ? $_POST['stok'] : '';
-    $harga_satuan = isset($_POST['harga_satuan']) ? trim($_POST['harga_satuan']) : '';
+    if (isset($_POST['kode_barang'])) {
+        $kode_barang = trim($_POST['kode_barang']);
+    } else {
+        $kode_barang = '';
+    }
+
+    if (isset($_POST['nama_barang'])) {
+        $nama_barang = trim($_POST['nama_barang']);
+    } else {
+        $nama_barang = '';
+    }
+
+    if (isset($_POST['category_id'])) {
+        $category_id = $_POST['category_id'];
+    } else {
+        $category_id = '';
+    }
+
+    if (isset($_POST['stok'])) {
+        $stok = $_POST['stok'];
+    } else {
+        $stok = '';
+    }
+
+    if (isset($_POST['harga_satuan'])) {
+        $harga_satuan = trim($_POST['harga_satuan']);
+    } else {
+        $harga_satuan = '';
+    }
 
     // Validasi kode barang
     if ($kode_barang == '') {
@@ -253,7 +276,7 @@ if (!$result_kategori) {
                 <div class="user-info">
                     <span>
                         Halo,
-                        <?= htmlspecialchars($_SESSION['nama'], ENT_QUOTES, 'UTF-8') ?>
+                        <?= $_SESSION['nama'] ?>
                     </span>
                 </div>
 
@@ -273,7 +296,7 @@ if (!$result_kategori) {
                             <?php foreach ($errors as $msg): ?>
 
                                 <p>
-                                    <?= htmlspecialchars($msg, ENT_QUOTES, 'UTF-8') ?>
+                                    <?= $msg ?>
                                 </p>
 
                             <?php endforeach; ?>
@@ -295,7 +318,7 @@ if (!$result_kategori) {
                                     id="kode"
                                     name="kode_barang"
                                     maxlength="50"
-                                    value="<?= htmlspecialchars($kode_barang, ENT_QUOTES, 'UTF-8') ?>"
+                                    value="<?= $kode_barang ?>"
                                     required
                                 >
 
@@ -310,7 +333,7 @@ if (!$result_kategori) {
                                     id="nama"
                                     name="nama_barang"
                                     maxlength="150"
-                                    value="<?= htmlspecialchars($nama_barang, ENT_QUOTES, 'UTF-8') ?>"
+                                    value="<?= $nama_barang ?>"
                                     required
                                 >
 
@@ -334,13 +357,15 @@ if (!$result_kategori) {
 
                                         <option
                                             value="<?= $kategori['id'] ?>"
-                                            <?= ((string)$category_id === (string)$kategori['id']) ? 'selected' : '' ?>
+                                            <?php
+                                            if ((string)$category_id === (string)$kategori['id']) {
+                                                echo 'selected';
+                                            } else {
+                                                echo '';
+                                            }
+                                            ?>
                                         >
-                                            <?= htmlspecialchars(
-                                                $kategori['nama_kategori'] . ' - ' . $kategori['lokasi_rak'],
-                                                ENT_QUOTES,
-                                                'UTF-8'
-                                            ) ?>
+                                            <?= $kategori['nama_kategori'] . ' - ' . $kategori['lokasi_rak'] ?>
                                         </option>
 
                                     <?php endwhile; ?>
@@ -359,7 +384,7 @@ if (!$result_kategori) {
                                     name="stok"
                                     min="0"
                                     step="1"
-                                    value="<?= htmlspecialchars((string)$stok, ENT_QUOTES, 'UTF-8') ?>"
+                                    value="<?= $stok ?>"
                                     required
                                 >
 
@@ -375,7 +400,7 @@ if (!$result_kategori) {
                                     name="harga_satuan"
                                     min="0"
                                     step="0.01"
-                                    value="<?= htmlspecialchars((string)$harga_satuan, ENT_QUOTES, 'UTF-8') ?>"
+                                    value="<?= $harga_satuan ?>"
                                     required
                                 >
 
@@ -426,11 +451,6 @@ if (!$result_kategori) {
                         type="hidden"
                         name="id"
                         value="<?= (int)$product_id ?>"
-                    >
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
                     >
                     <button type="submit" class="modal-delete" style="width: 100%;">
                         Hapus

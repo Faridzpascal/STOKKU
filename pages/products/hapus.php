@@ -13,17 +13,6 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST') {
     exit();
 }
 
-// Memeriksa token keamanan
-$token = isset($_POST['csrf_token']) ? $_POST['csrf_token'] : '';
-
-if (
-    !isset($_SESSION['csrf_token']) ||
-    !is_string($token) ||
-    $_SESSION['csrf_token'] !== $token
-) {
-    header("Location: dashboard.php?status=invalid_request");
-    exit();
-}
 
 // Mengambil ID barang dari form
 $product_id = filter_var(
